@@ -221,7 +221,7 @@ const DEFAULT_SITES = [
 ];
 
 let state = {
-  profiles:[{name:'ילד/ה 1', user:'', pass:'', customSchedule:false}, {name:'ילד/ה 2', user:'', pass:'', customSchedule:true}, {name:'הורה', user:'', pass:'', customSchedule:false}],
+  profiles:[{name:'ילד/ה 1', user:'', pass:'', customSchedule:false}, {name:'ילד/ה 2', user:'', pass:'', customSchedule:true}, {name:'ילד/ה 3', user:'', pass:'', customSchedule:true}],
   sites: structuredClone(DEFAULT_SITES),
   selected: 0,
   scheduleVersion: SCHEDULE_VERSION,
@@ -249,7 +249,7 @@ function loadState(){
 }
 function migrate(raw){
   const next = {
-    profiles: Array.isArray(raw.profiles) && raw.profiles.length ? raw.profiles.map((p,i) => ({name:p.name || 'פרופיל', user:p.user || '', pass:p.pass || '', customSchedule:typeof p.customSchedule==='boolean'?p.customSchedule:(i!==0 && p.name!=='הורה'), scheduleImage:typeof p.scheduleImage==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(p.scheduleImage)?p.scheduleImage:''})) : clone(state.profiles),
+    profiles: Array.isArray(raw.profiles) && raw.profiles.length ? raw.profiles.map((p,i) => ({name:i===2 && p.name==='הורה'?'ילד/ה 3':(p.name || 'פרופיל'), user:p.user || '', pass:p.pass || '', customSchedule:i===2 && p.name==='הורה'?true:(typeof p.customSchedule==='boolean'?p.customSchedule:i!==0), scheduleImage:typeof p.scheduleImage==='string'&&/^data:image\/(jpeg|png|webp);base64,/.test(p.scheduleImage)?p.scheduleImage:''})) : clone(state.profiles),
     sites: Array.isArray(raw.sites) && raw.sites.length ? raw.sites.map(s => ({
       name: s.name || 'מערכת',
       desc: s.desc || '',
