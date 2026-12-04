@@ -106,6 +106,8 @@ body{font-family:Arial,sans-serif;background:var(--bg)} main{max-width:1100px;pa
 
 #customSchedule[hidden],#standardSchedule[hidden]{display:none!important}.schedule-upload{border:1px dashed #c6d5cf;border-radius:14px;padding:28px 16px;text-align:center;background:#fafcfb}.schedule-upload p{margin:8px 0 16px}.uploaded-schedule{display:block;width:100%;height:auto;max-height:none;border:1px solid #e2e7e4;border-radius:12px;margin-top:14px}.upload-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.upload-actions button{font-size:14px}.schedule-image-input{display:none}
 .legal-terms{margin:10px auto 0;max-width:800px;font-size:13px}.legal-terms summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px;padding:8px}.legal-terms>div{text-align:right;background:white;border:1px solid var(--line);border-radius:12px;padding:16px;margin-top:8px}.legal-terms h3{font-size:14px;margin:14px 0 4px}.legal-terms h3:first-child{margin-top:0}.legal-terms p{line-height:1.7}
+
+.profile-pill{display:inline-flex;align-items:stretch;border:1px solid #d8e1da;border-radius:12px;overflow:hidden;background:white;max-width:100%}.profiles .profile-pill button{border:0;border-radius:0;background:transparent;min-height:44px}.profiles .profile-select{padding:8px 13px;overflow-wrap:anywhere;min-width:0}.profiles .profile-rename{padding:6px 11px;min-width:44px;border-inline-start:1px solid #d8e1da!important;font-size:19px;flex-shrink:0}.profile-pill.selected-profile{background:var(--primary);border-color:var(--primary);color:white}.profiles .selected-profile button{color:white}.profiles .selected-profile .profile-rename{border-inline-start-color:#ffffff55!important}.profiles .profile-pill button:hover{background:#809a9020}.profiles .profile-pill button:focus-visible{outline-offset:-3px}
 </style>
 </head>
 <body>
@@ -119,7 +121,6 @@ body{font-family:Arial,sans-serif;background:var(--bg)} main{max-width:1100px;pa
   <button id="editMode" class="mode-toggle" aria-pressed="false">⚙ ניהול</button></header>
 
   <nav aria-label="ניווט מהיר">
-    <a href="#credentials">התחברות</a>
     <a href="#systems">מערכות לימוד</a>
     <a href="#timetable">מערכת שעות</a>
   </nav>
@@ -127,30 +128,11 @@ body{font-family:Arial,sans-serif;background:var(--bg)} main{max-width:1100px;pa
   <section class="section">
     <div class="row between" style="margin-bottom:10px">
       <h2 style="margin:0">בחירת פרופיל</h2>
-      <button id="addProfile">＋ פרופיל</button>
+      <div class="row"><button id="editProfile">עריכת פרופיל</button><button id="addProfile">＋ פרופיל</button></div>
     </div>
     <div class="profiles" id="profiles"></div>
   </section>
 
-  <section class="section" id="credentials">
-    <div class="row between">
-      <h2 style="margin:0">הזדהות משרד החינוך</h2>
-      <button id="editProfile">עריכת פרופיל</button>
-    </div>
-    <div class="field">
-      <label for="user">שם משתמש</label>
-      <input id="user" autocomplete="off">
-      <button id="copyUser">העתקה</button>
-      <span></span>
-    </div>
-    <div class="field">
-      <label for="pass">סיסמה</label>
-      <input id="pass" type="password" autocomplete="off">
-      <button id="show">הצגה</button>
-      <button id="copyPass">העתקה</button>
-    </div>
-    <p class="muted" id="saveStatus">הפרטים נשמרים בדפדפן הזה בלבד, ללא הצפנה.</p>
-  </section>
 
   <section class="section" id="systems">
     <div class="row between" style="margin-bottom:12px">
@@ -287,7 +269,7 @@ function save(){
     localStorage.setItem('schoolhub-v2', JSON.stringify(state));
     return true;
   } catch (e) {
-    $('saveStatus').textContent = 'הדפדפן חסם שמירה מקומית. השינויים זמניים בלבד.';
+    notify('הדפדפן חסם שמירה מקומית. השינויים זמניים בלבד.');
     return false;
   }
 }
@@ -316,14 +298,16 @@ async function copyText(value){
 }
 function renderProfiles(){
   const wrap = $('profiles');
-  wrap.replaceChildren(...state.profiles.map((profile, i) => mkButton(profile.name, () => { state.selected = i; save(); render(); }, i === state.selected ? 'active' : '')));
-}
-function renderCredentials(){
-  const p = state.profiles[state.selected];
-  $('user').value = p.user || '';
-  $('pass').value = p.pass || '';
-  $('pass').type = 'password';
-  $('show').textContent = 'הצגה';
+  wrap.replaceChildren(...state.profiles.map((profile, i) => {
+    const group = mk('div', 'profile-pill' + (i === state.selected ? ' selected-profile' : ''));
+    const choose = mkButton(profile.name, () => { state.selected = i; save(); render(); }, 'profile-select');
+    choose.setAttribute('aria-pressed', String(i === state.selected));
+    const rename = mkButton('✎', () => openDialog('עריכת שם הילד/ה', [{id:'name', label:'שם הילד/ה', value:profile.name, required:true}], values => { const name=values.name.trim(); if(!name){notify('יש להזין שם');return false;} profile.name=name; }), 'profile-rename');
+    rename.setAttribute('aria-label', 'עריכת שם: ' + profile.name);
+    rename.title = 'עריכת שם';
+    group.append(choose, rename);
+    return group;
+  }));
 }
 function siteLogo(site){
   if (site.logo) {
@@ -451,24 +435,9 @@ function renderSchedule(){
 }
 function render(){
   renderProfiles();
-  renderCredentials();
   renderSites();
   renderSchedule();
 }
-
-for (const key of ['user','pass']) {
-  $(key).addEventListener('input', () => {
-    state.profiles[state.selected][key] = $(key).value;
-    save();
-  });
-}
-$('copyUser').onclick = () => copyText($('user').value);
-$('copyPass').onclick = () => copyText($('pass').value);
-$('show').onclick = () => {
-  const show = $('pass').type === 'password';
-  $('pass').type = show ? 'text' : 'password';
-  $('show').textContent = show ? 'הסתרה' : 'הצגה';
-};
 
 function openDialog(title, fields, onSubmit, onRemove){
   $('dialogTitle').textContent = title;
