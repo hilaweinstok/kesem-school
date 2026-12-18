@@ -390,7 +390,7 @@ function renderSchedule(){
   switcher.replaceChildren();
   switcher.hidden=state.selected!==0;
   if(state.selected===0){
-    switcher.append(mkButton(profile.customSchedule?'גרסה קודמת של מערכת':'חזרה למערכת החדשה',()=>{
+    switcher.append(mkButton(profile.customSchedule?'גרסה קודמת של המערכת':'חזרה למערכת החדשה',()=>{
       profile.customSchedule=!profile.customSchedule;
       profile.scheduleView=profile.customSchedule?'new':'old';
       save(); renderSchedule();
